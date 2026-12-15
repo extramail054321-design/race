@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nordic Grand Prix – Typing Race</title>
-<meta name="claude:search" content="A typing-speed racing game with online accounts; you race recorded runs of other players. Create a driver account with a team (survey red, supervision blue, design white) and a fixed car number, qualify in a 30-second lap, then race 2 minutes on a top-down circuit. Grid order comes from your best qualifying lap. Looks like a dark motorsport dashboard; similar to typing race games.">
+<meta name="claude:search" content="A typing-speed racing game with online accounts; you race recorded runs of other players. Create a driver account with a team (survey red, supervision blue, design white) and a fixed car number, qualify in a 30-second lap, then race 4 laps. Grid order comes from your average qualifying lap. Looks like a dark motorsport dashboard; similar to typing race games.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#0d1014;--pn:#181c22;--ln:#2a313b;--tx:#e8ecf1;--mu:#8b97a5;--ac:#e10600;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -150,9 +150,9 @@ button,.tabs button.on{color:#fff}button.alt{color:#fff}.card{border-top:4px sol
      <button id="bR">Race · 2:00</button>
     </div>
     <div class="row"><button class="alt" id="bOut">Sign out</button><label style="margin:0;display:flex;align-items:center;gap:8px;flex:1;text-transform:none;letter-spacing:0;font-size:14px;color:var(--tx)"><input type="checkbox" id="snd" checked style="width:auto">Engine sound</label></div>
-    <p class="mu">Your car’s speed is your typing speed. Qualifying is one lap, 30 seconds: set a time to earn your grid slot. The race runs 2 minutes from that slot.</p>
+    <p class="mu">Your car’s speed is your typing speed. Qualifying is one lap, 30 seconds: your average time sets your grid slot. The race is 4 laps, and your fastest finished race goes on the leaderboard.</p>
    </div>
-   <div class="card"><b>Starting grid</b><div id="gridList"></div></div>
+   <div class="card"><b>Qualifying grid</b><div id="gridList"></div></div>
   </div>
  </div>
 
@@ -286,13 +286,19 @@ function scenery(){
  const chk=tex(96,64,c=>{for(let x=0;x<6;x++)for(let y=0;y<4;y++){c.fillStyle=(x+y)%2?'#fff':'#111';c.fillRect(x*16,y*16,16,16)}}),grn=tex(4,4,c=>{c.fillStyle='#1f5fff';c.fillRect(0,0,4,4)});
  flag=mesh(flagArm,new THREE.PlaneGeometry(3.4,2.2,18,6).translate(1.7,0,0),new THREE.MeshBasicMaterial({map:grn,side:THREE.DoubleSide}),.15,2.9,.5);flag.userData={chk,grn};
 }
-let WALK=[];
+let WALK=[],CROSS=[];
 function crew(){
  const kinds=[[0xff7a00,0xffd400],[0xc8e600,0xffffff],[0x2f6fd0,0xff7a00]].map(([vest,hat],i)=>{const g=new THREE.Group();person(g,vest);ball(g,.33,M(hat),0,2.98,0).scale.y=.6;
-  if(i==0)rod(g,[.3,.2,.6],[.2,2,.6],.05,M(0x6b4f33));if(i==1)box(g,.1,.6,.45,M(0xffffff),.3,1.6,-.55);if(i==2)rod(g,[-.8,2.45,.4],[1,2.45,.4],.09,M(0x8a9099));bake(g);return g});
+  if(i==0){const w=M(0xc9a066);[-.1,.55].forEach(z=>rod(g,[-1.6,2.35,z],[1.6,2.35,z],.06,w));for(let x=-1.4;x<=1.5;x+=.45)rod(g,[x,2.35,-.1],[x,2.35,.55],.045,w)}if(i==1)box(g,.1,.6,.45,M(0xffffff),.3,1.6,-.55);if(i==2)rod(g,[-.8,2.45,.4],[1,2.45,.4],.09,M(0x8a9099));bake(g);return g});
  for(let i=0;i<36;i++){const m=kinds[i%3].clone();sc.add(m);WALK.push({m,s:i*L/36+rnd(0,20),side:i%2?1:-1,sp:rnd(2,4)*(i%4<2?1:-1)})}
+ CROSS=[.3,.55,.8].map(f=>{const m=kinds[0].clone();sc.add(m);return{m,s:f*L}})
 }
-function walk(dt,t){WALK.forEach((w,i)=>{w.s+=w.sp*dt;const p=at(w.s),q=tw([p.x,p.y]),o=(HW+3.8)*w.side,x=q[0]-Math.sin(p.a)*o,z=q[1]+Math.cos(p.a)*o;
+function walk(dt,t){
+ const car=G&&G.cars.find(c=>c.me);
+ if(car)CROSS.forEach(w=>{const n=Math.floor((car.s-w.s+L-40)/L),dd=w.s+n*L-car.s,u=Math.max(0,Math.min(1,(140-dd)/105)),dir=Math.abs(n)%2?-1:1,
+  p=at(w.s),q=tw([p.x,p.y]),o=(HW+4)*dir*(2*u-1);
+  w.m.position.set(q[0]-Math.sin(p.a)*o,u>0&&u<1?Math.abs(Math.sin(u*40))*.12:0,q[1]+Math.cos(p.a)*o);w.m.rotation.y=-p.a-dir*Math.PI/2;
+  w.m.visible=!(u>0&&u<1&&G.cars.some(c=>!c.me&&Math.abs(((c.s-w.s)%L+L*1.5)%L-L/2)<8))});WALK.forEach((w,i)=>{w.s+=w.sp*dt;const p=at(w.s),q=tw([p.x,p.y]),o=(HW+3.8)*w.side,x=q[0]-Math.sin(p.a)*o,z=q[1]+Math.cos(p.a)*o;
  w.m.visible=roadDist(x/K+570,z/K+365)*K>HW+1;w.m.position.set(x,Math.abs(Math.sin(t*7+i))*.12,z);w.m.rotation.y=-p.a+(w.sp<0?Math.PI:0)})}
 function mkCar(team,num){
  const T=TEAMS[team],g=new THREE.Group(),P3=(c,s=90)=>new THREE.MeshPhongMaterial({color:c,shininess:s,specular:0x777777});
@@ -355,7 +361,7 @@ function draw3d(){
  camM.position.set(q.x+camPos.x,camPos.y,q.z+camPos.z);camM.fov=(fp1?72:58)+sp*(fp1?20:14);camM.updateProjectionMatrix();
  camM.lookAt(la[0]-Math.sin(ah.a)*car.lat,fp1?-2.2:-1.6,la[1]+Math.cos(ah.a)*car.lat);camM.rotateX(fp1?pitch:pitch*.5);camM.rotateZ(roll);
  flagArm.rotation.x=Math.sin(t*5)*.55;const f=flag.geometry.attributes.position;for(let i=0;i<f.count;i++){const x=f.getX(i);f.setZ(i,Math.sin(x*2.4-t*11)*x*.13)}f.needsUpdate=true;
- flag.material.map=G.m=='r'&&G.t>110?flag.userData.chk:flag.userData.grn;
+ flag.material.map=G.m=='r'&&G.cars.some(c=>c.me&&c.s>3.5*L)?flag.userData.chk:flag.userData.grn;
  rows.forEach((r,i)=>r.position.y=Math.max(0,Math.sin(t*5+i*1.7))*.18);
  walk(dt,t);
  if(CAMX)CAMX(camM,car);
@@ -415,7 +421,7 @@ $('#go').onclick=async()=>{
 };
 async function loadOthers(){
  const q=await db.collection('players').get();
- others=q.docs.filter(d=>d.id!==sess).map(d=>d.data()).filter(p=>TEAMS[p.team]&&(p.best>0||p.trace)).map(p=>({name:clean(p.name),team:p.team,num:Number(p.num)||0,q:p.best>0?p.best:99,trace:Array.isArray(p.trace)?p.trace.map(Number):null}));
+ others=q.docs.filter(d=>d.id!==sess).map(d=>d.data()).filter(p=>TEAMS[p.team]&&(p.best>0||p.rtime>0)).map(p=>({name:clean(p.name),team:p.team,num:Number(p.num)||0,q:p.best>0?p.best:99,rtime:Number(p.rtime)||0,step:Number(p.step)||.5,trace:p.rtime>0&&Array.isArray(p.trace)&&p.trace.length>1?p.trace.map(Number):null}));
 }
 function save(){db.doc('players/'+sess).set(me).catch(()=>alert('Could not save your record. Check your connection.'))}
 async function login(uid){
@@ -429,8 +435,8 @@ function gridOrder(){
 }
 function renderMenu(){
  const g=gridOrder(),pos=g.findIndex(x=>x.me)+1,t=TEAMS[me.team];
- $('#drv').innerHTML=`<span class="sw" style="background:${t.bg||t.c}"></span><div class="big">${me.name}</div><div class="mu">#${me.num} · ${t.n} Team · New Nordic Construction Engineering Services</div><div style="margin-top:14px" class="mu">BEST QUALIFYING LAP</div><div class="big">${fmt(me.best)}</div><div class="mu">Grid slot: P${pos} of ${g.length}${others.length?'':'. No rivals yet: invite your friends to set a time.'}</div>`;
- $('#gridList').innerHTML='<table><tr><th>P</th><th>Driver</th><th>Best</th></tr>'+g.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${bg3(x.team)}"></span>#${x.num} ${x.name}</td><td>${x.q>=99?'—':fmt(x.q)}</td></tr>`).join('')+'</table>';
+ $('#drv').innerHTML=`<span class="sw" style="background:${t.bg||t.c}"></span><div class="big">${me.name}</div><div class="mu">#${me.num} · ${t.n} Team · New Nordic Construction Engineering Services</div><div style="margin-top:14px" class="mu">AVERAGE QUALIFYING LAP</div><div class="big">${fmt(me.best)}</div><div class="mu">Grid slot: P${pos} of ${g.length}${others.length?'':'. No rivals yet: invite your friends to set a time.'}</div>`;
+ $('#gridList').innerHTML='<table><tr><th>P</th><th>Driver</th><th>Average</th></tr>'+g.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${bg3(x.team)}"></span>#${x.num} ${x.name}</td><td>${x.q>=99?'—':fmt(x.q)}</td></tr>`).join('')+'</table>'+raceBoard();
 }
 
 // ---------- audio: 8-speed engine ----------
@@ -449,17 +455,14 @@ function aStop(){if(eng)eng.os.forEach(([o])=>{try{o.stop()}catch(e){}});if(eng)
 const hush=()=>window.speechSynthesis&&speechSynthesis.cancel();
 window.speechSynthesis&&speechSynthesis.getVoices();
 // ---------- game ----------
-const WORDS={survey:'survey theodolite level benchmark traverse coordinate elevation station prism datum contour offset gradient setting chainage northing easting drone scanner tripod',
-supervision:'supervision inspection contractor rebar concrete formwork slump cube curing approval snag method statement compliance defect cover pour safety checklist engineer',
-administration:'invoice contract meeting letter memo budget payroll leave schedule document archive email approval procurement quotation record policy signature office report',
-design:'design drawing layout section elevation column beam slab footing load moment shear deflection model detail revision architect structure foundation facade'};
+const WORDS='survey level benchmark station datum contour drone scanner supervision inspection contractor rebar concrete formwork cube curing approval safety checklist engineer invoice contract meeting letter memo budget schedule document archive record office report design drawing layout section elevation column beam slab footing load model detail revision structure foundation';
 let G=null,keys=[],txt='',ix=0,badT=0;
-function newText(){const W=WORDS[me.team].split(' ');let w=[];for(let i=0;i<60;i++)w.push(W[Math.random()*W.length|0]);txt=w.join(' ');ix=0}
+function newText(){const W=WORDS.split(' ');let w=[];for(let i=0;i<60;i++)w.push(W[Math.random()*W.length|0]);txt=w.join(' ');ix=0}
 function showText(){const s=Math.max(0,ix-6),pre=txt.slice(s,ix),cur=txt[ix]==' '?'␣':txt[ix],rest=txt.slice(ix+1,ix+48);$('#type').innerHTML=`<span class="ok">${pre.padStart(6,' ')}</span><span class="cur">${cur}</span>${rest}`}
 function start(m){
  const g=gridOrder(),cars=[];
- const K=m=='q'?[g.find(x=>x.me)]:g;
- K.forEach((x,i)=>{const gi=m=='q'?0:i;cars.push({name:x.name,team:x.team,num:x.num,me:!!x.me,ai:!x.me,trace:x.trace,s0:-(gi*36+22),s:-(gi*36+22),lane:gi%2?15:-15,v:0,pace:x.me?0:(x.q<99?L/x.q:0),ph:Math.random()*9,lap0:null})});
+ const K=m=='q'?[g.find(x=>x.me)]:g.filter(x=>x.me||x.trace);
+ K.forEach((x,i)=>{const gi=m=='q'?0:i;cars.push({name:x.name,team:x.team,num:x.num,me:!!x.me,ai:!x.me,trace:x.trace,step:x.step,s0:-(gi*36+22),s:-(gi*36+22),lane:gi%2?15:-15,v:0,pace:x.me?0:(x.q<99?L/x.q:0),ph:Math.random()*9,lap0:null})});
  hush();G={mine:[],said:{},fi:0,quiet:0,rec:[],rt:0,ev:[],top:0,sum:0,hit:0,miss:0,lastPass:0,m,cars,st:'intro',t:0,lt:0,lapT:null,done:0,fin:null};
  keys=[];newText();showText();
  $('#menu').classList.add('hide');$('#game').classList.remove('hide');$('#ov').style.display='none';
@@ -488,34 +491,35 @@ function loop(now){
   aSet(Math.max(0,Math.sin(now/170))*50,40);
   if(G.lt>3.6){G.st='run';G.t=0;$('#lights').classList.add('go');say(G.m=='q'?'Every millisecond counts today, and the battle for pole position is heating up! The drivers are pushing their machines to the absolute limit, searching for that perfect lap!':"AND IT'S LIGHTS OUT AND AWAY WE GO AT THE NEW NORDIC GRAND PRIX!");setTimeout(()=>{if(G)$('#lights').style.display='none'},700)}
  }else if(G.st=='run'){
-  G.t+=dt;const lim=G.m=='q'?30:120;
+  G.t+=dt;
   keys=keys.filter(k=>now-k<3000);const wpm=Math.min(200,keys.length*4);const was=me.kmh||0;
   me.sw=(me.sw||0)+(wpm-(me.sw||0))*Math.min(1,dt*2.5);
   ranked().forEach((c,i,r)=>{
-   const T=G.m=='r'&&c.trace&&c.trace.length>1?c.trace:null,d=t=>{const u=Math.max(0,Math.min(T.length-1,t*2)),k=Math.floor(u),j=Math.min(T.length-1,k+1);return T[k]+(T[j]-T[k])*(u-k)};
+   const T=G.m=='r'&&c.trace&&c.trace.length>1?c.trace:null,d=t=>{const u=Math.max(0,t/c.step),n=T.length-1;if(u>=n)return T[n]*u/n;const k=Math.floor(u);return T[k]+(T[k+1]-T[k])*(u-k)};
    c.raw=c.me?me.sw*L/1350:T?(d(G.t)-d(G.t-dt))/dt:c.pace;
-   c.boost=G.m=='r'&&i?1+Math.min(12,Math.max(0,(r[i-1].s-c.s)/(L/27)))/48:1;c.v=c.raw*c.boost});
+   c.boost=G.m=='r'&&i?1+Math.max(0,(r[i-1].s-c.s)/(L/27))/4:1;c.v=c.raw*c.boost});
   me.kmh=me.sw*4*me.boost;me.acc=(me.acc||0)*.9+((me.kmh-was)/dt)*.1;
   if(performance.now()-badT>150)$('#type').classList.remove('bad');
   traffic(dt);
   G.cars.forEach(c=>{const o=c.s;c.s+=c.v*dt;
+   if(G.m=='r'&&c.fin==null&&c.s>=4*L)c.fin=G.t;
    if(c.me){if(o<0&&c.s>=0)c.lap0=G.t;if(o<L&&c.s>=L){c.lapTime=G.t-c.lap0;c.done=c.done||c.lapTime}}});
-  if(G.m=='r'){me.d=(me.d||0)+me.raw*dt;while(G.mine.length<=Math.min(240,Math.floor(G.t*2)))G.mine.push(Math.round(me.d*10)/10)}
+  if(G.m=='r'){me.d=(me.d||0)+me.raw*dt;while(G.mine.length<=Math.floor(G.t*2))G.mine.push(Math.round(me.d*10)/10)}
   aSet(me.kmh||0,me.acc||0);talk(me);track(me,dt);
-  if(G.st=='run'&&G.t>=lim){
+  if(G.st=='run'&&(G.m=='q'?G.t>=30:me.fin!=null)){
    if(G.m=='q'){const fr=Math.max(me.s,L*.3)/L;me.done?finish(me.done,false):finish(G.t/fr,true)}else endRace()}
  }
  draw();hud(me);
  if(G&&G.st!='done')raf=requestAnimationFrame(loop);
 }
-function ranked(){return[...G.cars].sort((a,b)=>b.s-a.s)}
+function ranked(){return[...G.cars].sort((a,b)=>(a.fin??1e9)-(b.fin??1e9)||b.s-a.s)}
 function hud(me){
- const lim=G.m=='q'?30:120,rem=Math.max(0,lim-(G.st=='run'?G.t:0));
+ const rem=G.m=='q'?Math.max(0,30-(G.st=='run'?G.t:0)):(G.st=='run'||G.st=='done'?G.t:0);
  $('#hT').textContent=Math.floor(rem/60)+':'+String(Math.floor(rem%60)).padStart(2,'0');
  if(G.m=='r')$('#hM').textContent='RACE · ×'+(4*(me.boost||1)).toFixed(2);const k=Math.round(me.kmh||0),ac=me.acc||0;$('#hK').textContent=k;$('#hMph').textContent=Math.round(k*.621);
  $('#thr').style.height=Math.max(0,Math.min(100,k?55+ac:0))+'%';$('#brk').style.height=Math.max(0,Math.min(100,-ac*1.5))+'%';
  $('#gears').innerHTML=['N',1,2,3,4,5,6,7,8].map((n,i)=>i==gear?`<b>${n}</b>`:`<i>${n}</i>`).join('');$('#rpm u').style.width=rpm/120+'%';
- const lp=Math.max(0,Math.floor(me.s/L))+1;$('#hL').textContent=G.m=='q'?(me.s<0?'GRID':Math.min(100,Math.round(me.s/L*100))+'%'):lp;
+ const lp=Math.max(0,Math.floor(me.s/L))+1;$('#hL').textContent=G.m=='q'?(me.s<0?'GRID':Math.min(100,Math.round(me.s/L*100))+'%'):Math.min(4,lp)+'/4';
  const r=ranked();$('#hP').textContent=G.m=='q'?'—':(r.indexOf(me)+1)+'/'+r.length;
  if(performance.now()-bt>200){bt=performance.now();
   const q=G.m=='q',list=q?gridOrder():r,ref=L/27;
@@ -527,13 +531,25 @@ function hud(me){
 function draw(){draw3d()}
 function finish(t,proj){
  if(G.st=='done')return;G.st='done';aStop();
- const prev=me.best;let nb=false;if(me.best==null||t<me.best){me.best=t;nb=true}if(nb)save();
+ if(me.qn==null){me.qn=me.best!=null?1:0;me.qsum=me.best||0}
+ me.qn++;me.qsum+=t;me.best=me.qsum/me.qn;save();
  const pos=gridOrder().findIndex(x=>x.me)+1,go=gridOrder();hush();say(`And across the line they come! What a lap! ${go[0].name} takes pole position! An incredible performance!`,...(go[2]?[`${go[1].name} slots into second, with ${go[2].name} completing the top three!`]:[]),`And ${me.name} will start from P ${pos} on the grid! There's work to do, but remember, it's not over until the chequered flag falls!`);
- ov(`<div class="mu">QUALIFYING COMPLETE</div><div class="big">${fmt(t)}</div><p>${proj?'Time is a projection: you ran out of time before completing the lap.':'Full lap completed.'} ${nb?'<b style="color:#5aa2ff">New personal best!</b>':'Your best remains '+fmt(prev)+'.'}</p><p>Grid slot: <b>P${pos}</b> of ${gridOrder().length}</p><div class="row"><button id="o1">Qualify again</button><button class="alt" id="o2">Menu</button></div>`,()=>start('q'));
+ ov(`<div class="mu">QUALIFYING COMPLETE</div><div class="big">${fmt(t)}</div><p>${proj?'Time is a projection: you ran out of time before completing the lap.':'Full lap completed.'} <b>Your average is now ${fmt(me.best)}</b> from ${me.qn} run${me.qn>1?'s':''}.</p><p>Grid slot: <b>P${pos}</b> of ${gridOrder().length}</p><div class="row"><button id="o1">Qualify again</button><button class="alt" id="o2">Menu</button></div>`,()=>start('q'));
+}
+const mmss=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
+function raceBoard(){
+ const l=[...others,{name:me.name,num:me.num,team:me.team,rtime:me.rtime,me:1}].filter(x=>x.rtime>0).sort((a,b)=>a.rtime-b.rtime);
+ return '<p><b>Best race (4 laps)</b></p>'+(l.length?'<table>'+l.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${bg3(x.team)}"></span>#${x.num} ${x.name}</td><td>${mmss(x.rtime)}</td></tr>`).join('')+'</table>':'<p class="mu">No completed races yet.</p>');
 }
 function endRace(){
- G.st='done';aStop();const r=ranked(),meC=G.cars.find(c=>c.me),p=r.indexOf(meC)+1;me.races=(me.races||0)+1;hush();say('AND THERE IT IS! THE CHEQUERED FLAG!',`${r[0].name} WINS THE NEW NORDIC GRAND PRIX! What a drive! A fantastic performance from start to finish!`,...(r[2]?[`${r[1].name} crosses the line in second, and ${r[2].name} completes the podium!`]:[]),`${meC.name} finishes in P ${p}! `+(p>3?'Not quite the result they were hoping for, but there are positives to take away and plenty of opportunities to come back stronger!':'A superb result, and a place on the podium!'),'What a race! What a finish! And what a day here at the NEW NORDIC GRAND PRIX!');const end=G.mine[G.mine.length-1]||0;if(end>(me.dist||0)){me.dist=end;me.trace=G.mine}save();
- ov(`<div class="mu">RACE FINISHED</div><div class="big">P${p} of ${r.length}</div><table>${r.slice(0,10).map((c,i)=>`<tr class="${c.me?'me':''}"><td>${i+1}</td><td><span class="dot" style="background:${bg3(c.team)}"></span>#${c.num} ${c.name}</td><td>${Math.max(0,c.s/L).toFixed(2)} laps</td></tr>`).join('')}</table><div class="row"><button id="o1">Race again</button><button class="alt" id="o2">Menu</button></div>`,()=>start('r'));
+ G.st='done';aStop();const r=ranked(),meC=G.cars.find(c=>c.me),p=r.indexOf(meC)+1,t=meC.fin;
+ me.races=(me.races||0)+1;const nb=!(me.rtime>0)||t<me.rtime;
+ if(nb){const a=[...G.mine,Math.round(meC.d*10)/10],n=Math.min(241,a.length),end=G.t*2;
+  // resample to at most 241 points over the whole race
+  const val=x=>{const k=Math.min(a.length-2,Math.floor(x)),w=k==a.length-2?Math.max(1e-6,end-k):1;return a[k]+(a[k+1]-a[k])*Math.min(1,(x-k)/w)};
+  me.rtime=t;me.step=G.t/(n-1);me.trace=Array.from({length:n},(_,i)=>Math.round(val(i*end/(n-1))*10)/10)}
+ save();hush();say('AND THERE IT IS! THE CHEQUERED FLAG!',`${r[0].name} wins the New Nordic Grand Prix!`,`${me.name} finishes in P ${p}!`);
+ ov(`<div class="mu">RACE FINISHED · P${p} of ${r.length}</div><div class="big">${mmss(t)}</div><p>${nb?'New best race time!':'Your best race is '+mmss(me.rtime)+'.'}</p>${raceBoard()}<div class="row"><button id="o1">Race again</button><button class="alt" id="o2">Menu</button></div>`,()=>start('r'));
 }
 function ov(h,again){const g=G;recap(()=>g===G&&ovShow(h+stats(),again))}
 function ovShow(h,again){$('#ovc').innerHTML=h;$('#ov').style.display='flex';$('#o1').onclick=again;$('#o2').onclick=()=>{hush();loadOthers().then(renderMenu);$('#ov').style.display='none';G=null;$('#game').classList.add('hide');$('#menu').classList.remove('hide');renderMenu()}}
@@ -554,15 +570,15 @@ function say(...lines){if(!$('#snd').checked||!window.speechSynthesis)return;con
  lines.forEach(l=>(l.match(/[^.!?]+[.!?]*/g)||[l]).forEach(p=>{const u=new SpeechSynthesisUtterance(p.trim().toLowerCase()),hot=p.includes('!'),peak=/[A-Z]{3,} [A-Z']{2,}|YES/.test(p);if(v)u.voice=v;u.lang='en-GB';u.volume=1;
   u.rate=peak?1.3:hot?1.22:1.08;u.pitch=peak?1.4:hot?1.2:1;if(peak)u.onstart=()=>roar(.16);speechSynthesis.speak(u)}))}
 function talk(car){
- const r=ranked(),n=i=>r[i]?r[i].name:'',pos=r.indexOf(car)+1,q=G.m=='q',left=Math.ceil((q?30:120)-G.t),nm=me.name;
+ const r=ranked(),n=i=>r[i]?r[i].name:'',pos=r.indexOf(car)+1,q=G.m=='q',left=Math.ceil(30-G.t),clock=q?G.t:car.s/(4*L)*120,lapNo=Math.min(4,Math.max(1,Math.floor(car.s/L)+1)),nm=me.name;
  const fixed=q?[[11,"It's a race against the clock, and there's no room for mistakes! Who will rise to the challenge and claim the coveted pole position?"],[24,`Final seconds! Come on ${nm}, give it everything you've got!`]]
- :[[5,'A fantastic start! The drivers are charging into the first corner, fighting for every inch of track!'],[24,`${n(0)} holds the lead, but here comes ${n(1)}! He's looking down the inside! Side by side! What a battle!`],[65,'The pressure is building, the tyres are getting tested, and nobody is willing to give up a position!'],[98,`We're approaching the final stages now, and it's getting tense! ${n(0)} is defending the lead, but ${n(1)} is closing in fast!`],[110,'Ten seconds to go! Oh, this is going right down to the wire!']];
- const due=fixed.find(([t],i)=>G.t>=t&&!G.said[i]&&(q||r.length>1));
+ :[[5,'A fantastic start! The drivers are charging into the first corner, fighting for every inch of track!'],[24,`${n(0)} holds the lead, but here comes ${n(1)}! He's looking down the inside! Side by side! What a battle!`],[65,'The pressure is building, the tyres are getting tested, and nobody is willing to give up a position!'],[98,`We're approaching the final stages now, and it's getting tense! ${n(0)} is defending the lead, but ${n(1)} is closing in fast!`],[110,'The final stretch! Oh, this is going right down to the wire!']];
+ const due=fixed.find(([t],i)=>clock>=t&&!G.said[i]&&(q||r.length>1));
  if(due){G.said[fixed.indexOf(due)]=1;hush();say(due[1]);G.quiet=0;return}
  if(speaking()){G.quiet=G.t;return}if(G.t-G.quiet<2.5||G.t<3)return;G.quiet=G.t;
  const k=Math.round(car.kmh||0),gapTo=pos>1?((r[pos-2].s-car.s)/(L/27)).toFixed(1):0;
  const fill=q?[`${nm} is pushing hard, ${k} kilometres an hour!`,`Look at that commitment through the corners!`,`${left} seconds left on the clock! Every tenth matters!`,`Oh, that is a brave line past the apartments!`]
- :[`${n(0)} still leads the way, with ${n(1)} giving chase!`,`${nm} is running in P ${pos}, at ${k} kilometres an hour!`,pos>1?`Just ${gapTo} seconds to ${n(pos-2)}! Can ${nm} close that gap?`:`${nm} leads the Grand Prix! Unbelievable scenes!`,`Listen to those engines echoing around the buildings!`,`${left} seconds remaining, and it is all still to play for!`,`${n(2)} is right in the hunt for the podium!`,`What a fight in the midfield! Wheel to wheel they go!`];
+ :[`${n(0)} still leads the way, with ${n(1)} giving chase!`,`${nm} is running in P ${pos}, at ${k} kilometres an hour!`,pos>1?`Just ${gapTo} seconds to ${n(pos-2)}! Can ${nm} close that gap?`:`${nm} leads the Grand Prix! Unbelievable scenes!`,`Listen to those engines echoing around the buildings!`,`Lap ${lapNo} of four, and it is all still to play for!`,`${n(2)} is right in the hunt for the podium!`,`What a fight in the midfield! Wheel to wheel they go!`];
  const ok=fill.filter(x=>r.length>2||(q||r.length>1&&!x.includes('podium')&&!x.includes('midfield')));say(ok.length?ok[G.fi++%ok.length]:`${nm} is flying, ${k} kilometres an hour!`)}
 // overtakes and the recording used for the recap
 function track(car,dt){
